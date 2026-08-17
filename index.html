@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Điểm danh - Nhật Hà Huỳnh</title>
+    <!-- Tích hợp Tailwind CSS để làm đẹp giao diện -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Tùy chỉnh ẩn thanh cuộn để giao diện trông gọn gàng như app mobile */
+        body { -ms-overflow-style: none; scrollbar-width: none; }
+        body::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-orange-50 flex items-center justify-center min-h-screen p-4 font-sans selection:bg-orange-200">
+    
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-orange-100 relative overflow-hidden">
+        <!-- Background trang trí góc -->
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-orange-400 opacity-20 rounded-full blur-2xl"></div>
+        <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-amber-300 opacity-20 rounded-full blur-2xl"></div>
+
+        <div class="text-center mb-8 relative z-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-orange-100 mb-4 shadow-inner">
+                <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h1 class="text-3xl font-extrabold text-purple-800 tracking-tight">Nhật Hà Huỳnh</h1>
+            <p class="text-purple-600 mt-2 text-sm font-medium">Hệ thống điểm danh thông minh</p>
+        </div>
+
+        <form id="attendanceForm" class="space-y-5 relative z-10">
+            <div>
+                <label class="block text-sm font-semibold text-purple-700 mb-2">Họ và tên học viên</label>
+                <input type="text" id="fullName" required 
+                    class="w-full px-4 py-3 border border-orange-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all bg-orange-50/50 focus:bg-white outline-none text-purple-900 shadow-sm" 
+                    placeholder="VD: Nguyễn Văn A">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-purple-700 mb-2">Lớp học hiện tại</label>
+                <div class="relative">
+                    <select id="className" required 
+                        class="w-full px-4 py-3 border border-orange-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all outline-none text-purple-900 bg-orange-50/50 appearance-none shadow-sm cursor-pointer">
+                        <option value="" disabled selected>-- Vui lòng chọn lớp --</option>
+                        <option value="Vstep 2-6(18h)">Vstep 2-6(18h)</option>
+                        <option value="Toeic 3-6(19h30)">Toeic 3-6(19h30)</option>
+                        <option value="Vstep 2-4(16h30)">Vstep 2-4(16h30)</option>
+                        <option value="Toeic 4-7(19h30)">Toeic 4-7(19h30)</option>
+                        <option value="Toeic luyện thi 6-CN">Toeic luyện thi 6-CN</option>
+                        <option value="Vstep 3-5(18h)">Vstep 3-5(18h)</option>
+                    </select>
+                    <!-- Mũi tên dropdown tùy chỉnh -->
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-purple-500">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+                <!-- Thông báo hiện ra khi mã QR đã tự động chọn lớp -->
+                <p id="classLockMsg" class="text-xs text-orange-600 mt-2 font-medium hidden flex items-center">
+                    <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    Đã nhận diện lớp từ mã QR.
+                </p>
+            </div>
+
+            <button type="submit" id="submitBtn" 
+                class="w-full bg-gradient-to-r from-orange-500 to-orange-400 hover:from-orange-600 hover:to-orange-500 text-white font-bold py-3.5 px-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] shadow-md flex justify-center items-center gap-2 mt-6">
+                <span>Xác nhận điểm danh</span>
+            </button>
+        </form>
+
+        <!-- Khu vực hiển thị thông báo thành công/thất bại -->
+        <div id="statusMessage" class="hidden mt-6 text-center font-medium p-4 rounded-xl text-sm transition-all relative z-10"></div>
+    </div>
+
+    <script>
+        // 1. URL CỦA TỔNG ĐÀI GOOGLE APPS SCRIPT (Bạn lấy sau khi Deploy file Code.gs)
+        const API_URL = "https://script.google.com/macros/s/AKfycbyzBeXSdjpQrUwYFU-3AxPgvN9uvevq58M1mhCTwe3nmBWRtDlyQKWIP_fCVh3a7d7-Rw/exec";
+
+        // 2. THUẬT TOÁN ĐỌC ĐUÔI LINK ĐỂ TỰ ĐỘNG CHỌN LỚP TỪ QR CODE
+        window.onload = function() {
+            // Đọc tham số ?c= ở đuôi link
+            const urlParams = new URLSearchParams(window.location.search);
+            const classCode = urlParams.get('c'); 
+
+            // Bản đồ phiên dịch mã ngắn (trên link) thành Tên lớp chính xác (để gửi lên sheet)
+            const classMap = {
+                'v26': 'Vstep 2-6(18h)',
+                't36': 'Toeic 3-6(19h30)',
+                'v24': 'Vstep 2-4(16h30)',
+                't47': 'Toeic 4-7(19h30)',
+                't6cn': 'Toeic luyện thi 6-CN',
+                'v35': 'Vstep 3-5(18h)'
+            };
+
+            // Kiểm tra xem có mã hợp lệ trên link không
+            if (classCode && classMap[classCode]) {
+                const classSelect = document.getElementById('className');
+                
+                // Gán đúng lớp học
+                classSelect.value = classMap[classCode];
+                
+                // Khóa không cho học sinh chỉnh sửa chọn nhầm
+                classSelect.disabled = true;
+                // Thêm style làm mờ để biểu thị đã khóa
+                classSelect.parentElement.classList.add('opacity-80');
+                classSelect.classList.add('cursor-not-allowed', 'bg-slate-100', 'text-slate-600');
+                
+                // Hiện câu thông báo đã nhận diện
+                document.getElementById('classLockMsg').classList.remove('hidden');
+            }
+        };
+
+        // 3. XỬ LÝ SỰ KIỆN KHI BẤM NÚT "XÁC NHẬN ĐIỂM DANH"
+        document.getElementById('attendanceForm').addEventListener('submit', function(e) {
+            e.preventDefault(); 
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const statusMsg = document.getElementById('statusMessage');
+            
+            // Đổi trạng thái nút bấm (Loading)
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> <span>Đang lưu dữ liệu...</span>`;
+            submitBtn.classList.add("opacity-80", "cursor-wait");
+            statusMsg.classList.add('hidden'); // Ẩn thông báo cũ nếu có
+
+            // Gom dữ liệu từ các ô input (Đã bỏ số điện thoại)
+            const data = {
+                fullName: document.getElementById('fullName').value.trim(),
+                className: document.getElementById('className').value
+            };
+
+            // Kiểm tra link API đã được dán chưa
+            if(API_URL === "DÁN_LINK_WEB_APP_CỦA_BẠN_VÀO_ĐÂY") {
+                alert("Lỗi: Bạn chưa dán link Google Apps Script vào file HTML!");
+                return;
+            }
+
+            // Gửi dữ liệu đi bằng Fetch API
+            fetch(API_URL, {
+                method: 'POST',
+                mode: 'no-cors', // Cần thiết để gửi tới Google Scripts mà không bị lỗi mạng
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(() => {
+                // Hiển thị thông báo thành công
+                statusMsg.innerHTML = "🎉 <b>Điểm danh thành công!</b><br><span class='font-normal mt-1 block'>Dữ liệu đã được hệ thống ghi nhận.</span>";
+                statusMsg.className = "mt-6 text-center p-4 rounded-xl text-green-800 bg-green-50 border border-green-200 block shadow-sm relative z-10";
+                
+                // Xóa nội dung ô input tên (giữ nguyên lớp)
+                document.getElementById('fullName').value = '';
+            })
+            .catch((error) => {
+                // Hiển thị thông báo lỗi
+                statusMsg.innerHTML = "❌ <b>Không thể kết nối!</b><br><span class='font-normal mt-1 block'>Vui lòng kiểm tra lại 3G/Wifi và thử lại.</span>";
+                statusMsg.className = "mt-6 text-center p-4 rounded-xl text-rose-800 bg-rose-50 border border-rose-200 block shadow-sm relative z-10";
+            })
+            .finally(() => {
+                // Phục hồi lại nút bấm ban đầu
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = "<span>Xác nhận điểm danh</span>";
+                submitBtn.classList.remove("opacity-80", "cursor-wait");
+            });
+        });
+    </script>
+</body>
+</html>
